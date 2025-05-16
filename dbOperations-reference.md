@@ -1,0 +1,104 @@
+# DBOPERATIONS-module
+
+`dbOperations.py` on moduuli, joka tarjoaa perustyökalut tietokonnan objektien käyttämiseen. Moduuli perustuu `Psycopg2`-kirjastoon. Se sisältää seuraavat luokat:
+
+| Luokka | Käyttötarkoitus |
+| --- | --- | 
+`DbConnection` | Muodostaa yhteyden tietokaan ja mahdollistaa datan CRUD-operaatiot (Create, Read, Update, Delete)
+
+## DbConnection-luokka
+
+Luokan avulla luodaan yhteysolio, jonka metodien avulla voidaan lisätä, lukea, muokata ja poistaa tietoja tietokannan tauluista.
+
+### Muodostin
+
+Konstruktorimetodi: `dbconnection = DbConnection(settingsDictionary)`, jossa _settingsDictinary_ on tietokannan yhteysmerkkijonoon tarvittavat tiedot avain-arvo-pareina.
+Esimerkki:
+
+```python
+    settingsDictionary = {'server': 'localhost',
+                      'port': '5433',
+                      'database': 'testaus',
+                      'userName': 'postgres',
+                      'password': 'Q2werty'}
+    dbconnection = DbConnection(settingsDictionary)
+```
+
+Palvelin nimeä `server` voi käyttää palvelimen nimeä tai IP-osoitetta.
+
+### Ominaisuudet
+
+| Ominaisuus (kenttä) | Sisältö |
+| --- | --- |
+`self.server` | Palvelimen nimi tai IP-osoite
+`self.port | Palvelimen käyttämä porttinumero
+`self.databaseName` | Tietokannan nimi
+`self.userName` | Käyttäjätunnus
+`self.password` | Tunnukseen liitetty salasana
+`self.connectionString` | Edellisistä tiedoista muodostettu yhteysmerkkijono
+
+### Metodit
+
+Luokasta muodostetatuilla olioilla on seuraavat metodit
+
+Metodit:
+
+* `addToTable(self, table: str, data: dict) -> None` : Lisää tauluun _table_ tiedot sanakirjasta _dict_
+* `deleteRowsFromTable(self, table, criteriaColumn, criteriaValue) -> None` : Poistaa taulusta _table_ rivit, joissa sarakkeen _criteriaColumn_ arvo on _criteriaValue_
+* `filterColumsFromTable(self, table: str, columns: list, filter:str) -> list | None` : Lukee taulusta _table_ ehdot _criteria_ täyttävät rivit _columns_
+* `getPgTimestamp(self) -> str` : Hakee tietokantapalvelimelta aikaleiman ja muuntaa sen Python-muotoon
+* `modifyTableData(self, table: str, column: str, newValue, criteriaColumn: str, criteriaValue) -> None` : Muokataan taulun _table_ sarakkeen _colunm_ arvoksi _newValue_, kun ehtosarakkeen _criteriaColumn_ arvona on _criteriaValue_
+* `readAllColumnsFromTable(self, table: str) -> list | None` : Lukee taulun _table_ kaikkien sarakaiden tiedot
+* `readColumsFromTable(self, table: str, columns: list) -> list` : Lukee taulusta _table_ listana _columns_ annettujen sarakeiden tiedot
+* `updateBinaryField(self, table: str, column: str, criteriaColumn: str, criteriaValue, data) -> None` : Päivitetään taulun _table_ binäärisaraketta _column_ kun ehtosarakkeen _criteriaColumn_ arvona on _criteriaValue_, binääritieto on _data-_argumenttina
+
+### addToTable
+
+`addToTable(self, table: str, data: dict)`-metodilla lisätään sanakirjan tiedot tauluun uudeksi tietueeksi. Sanakirjan avaimet ovat samat kuin taulun sarakkeiden nimet. Seuraavassa esimerkissä lisätään tauluun `asiakas`sarakeiden `etunimi` ja ?`sukunimi` arvot.
+
+Esimerkki:
+
+```python
+settingsDictionary = {'server': 'localhost',
+                      'port': '5432',
+                      'database': 'testaus',
+                      'userName': 'postgres',
+                      'password': 'Q2werty7'}
+
+dbConnection = dbOperations.DbConnection(settingsDictionary)
+dbConnection.addToTable('asiakas', {'etunimi': 'Erkki', 'sukunimi'
+```
+
+### readAllColumnsFromTable
+
+Metodi palauttaa listan (list), jonka jäseninä on monikoita (tuple)
+
+```python
+dbConnection2 = dbOperations.DbConnection(settingsDictionary)
+asiakasLista = dbConnection2.readAllColumnsFromTable('asiakas')
+print(asiakasLista)
+```
+
+Esimerkin koodi tulostaa seuraavat tiedot: `[('Erkki', 'Esimerkki'), ('Essi', 'Esimerkki')]`
+
+### updateBinaryField
+
+`updateBinaryField(self, table: str, column: str, criteriaColumn: str, criteriaValue, data)`-metodin avulla päivitetään binääritietoja sisältävää saraketta. Binääritietona (data) voi olla esim. kuvatiedosto tai ääniteidosto. Psycopg2-kirjasto tallentaa tiedot aina monikkona. Metodia käytettäessä ei tarvitse käyttää monikoita. Sisäisesti metodi käyttää monikkoa seuraavalla tavalla:
+
+```python
+# Määritellään f-stringin avulla lopullinen SQL-lause, paikkamerkki %s korvautuu binääritiedolla data
+sqlClause = f'UPDATE {table} SET  {column} = %s WHERE {criteriaColumn} = {criteriaValue}'
+
+# Suoritetaan SQL-lause ja lisätään data-muuttuja monikkona käyttäen sulkuja ja pilkkua
+cursor.execute(sqlClause, (data,)
+```
+
+Seuraavassa esimerkissä päivitetään auton kuva auto-taulussa, jonka rekisterinumero on XYZ-123. Auton kuva on luettu muuttujaan pictureData
+
+```python
+numberPlate = 'XYZ-123'
+dbConnection3 = dbOperations.DbConnection(settingsDictionary)
+dbConnection3.updateBinaryField('auto', 'kuva', 'rekisterinumero', f"'{numberPlate}'", pictureData)
+```
+
+Huomaa, että esimerkissä rekisterinumeron pitää olla SQL-merkkijono, jossa on puolilainausmerkit.
