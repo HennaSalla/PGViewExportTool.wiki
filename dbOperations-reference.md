@@ -31,7 +31,7 @@ Palvelin nimeä `server` voi käyttää palvelimen nimeä tai IP-osoitetta.
 | Ominaisuus (kenttä) | Sisältö |
 | --- | --- |
 `self.server` | Palvelimen nimi tai IP-osoite
-`self.port | Palvelimen käyttämä porttinumero
+`self.port` | Palvelimen käyttämä porttinumero
 `self.databaseName` | Tietokannan nimi
 `self.userName` | Käyttäjätunnus
 `self.password` | Tunnukseen liitetty salasana
@@ -67,6 +67,44 @@ settingsDictionary = {'server': 'localhost',
 
 dbConnection = dbOperations.DbConnection(settingsDictionary)
 dbConnection.addToTable('asiakas', {'etunimi': 'Erkki', 'sukunimi'
+```
+
+### filterColumnsFromTable
+
+`filterColumsFromTable(self, table: str, columns: list, filter:str)`-metodi palauttaa annetun ehdon täyttävän tulosjoukon, jonka sarakkeet on määritelty metodin argumentteina. `filter`-argumentti määritellään FString-komenolla, jotta merkkijonoihin saadaan SQL:n vaatimat puolilainausmerkit `'`
+
+Esimerkki:
+
+```python
+settingsDictionary = {'server': 'localhost',
+                      'port': '5432',
+                      'database': 'testaus',
+                      'userName': 'postgres',
+                      'password': 'Q2werty7'}
+
+dbConnection3 = dbOperations.DbConnection(settingsDictionary)
+filterText = f"etunimi = 'Jakke'"
+results = dbConnection3.filterColumsFromTable('asiakas', ['etunimi', 'sukunimi'], filterText)
+print(results)
+```
+
+### modifyTableData
+
+`modifyTableData(self, table: str, column: str, newValue, criteriaColumn: str, criteriaValue)`-metodin avulla voidaan päivittää taulun _table_ ehdot täyttävien tietueiden sarakkeen _column_ uudeksi arvoksi _newValue_, Ehto määritellään sarakkeen _criteriaColumn_ arvon _criteriaValue_ perusteella. `criteriaValue` ja `newValue` argumentit määritellään FString-muodossa, jotta merkkijonoihin saadaan tarvittaessa SQL:n edellyttämät puolilainausmerkit `'`
+
+Esimerkki:
+```python
+settingsDictionary = {'server': 'localhost',
+                      'port': '5432',
+                      'database': 'testaus',
+                      'userName': 'postgres',
+                      'password': 'Q2werty7'}
+
+dbConnection4 = dbOperations.DbConnection(settingsDictionary)
+
+criteriaValue = f"'Essi'"
+newValue = f"'Eräjärvi'"
+dbConnection4.modifyTableData('asiakas', 'sukunimi', newValue, 'etunimi', criteriaValue)
 ```
 
 ### readAllColumnsFromTable
